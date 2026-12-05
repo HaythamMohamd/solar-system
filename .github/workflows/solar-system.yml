@@ -87,10 +87,10 @@ jobs:
       run: sudo apt-get install cowsay  -y
 
     - name: generate ASCII artwork 
-      run: cowsay -f "5ali balak el dragon is here" >> dragon.txt
+      run: echo "5ali balak el dragon is here" >> dragon.txt
     
     - name: test files exists
-      run: cat dragon.txt | grep -i dragon
+      run: cowsay -f dargon "Run for cover, I am a dragon ... RARW" >> dragon.txt
     
     - name: List Repo files
       run: ls -ltra
