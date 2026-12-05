@@ -438,27 +438,47 @@
 #         sleep 6000
 
 
-################################################## 14- without Matrix config ##################################################
-# with matrix you will repeat the code , we have two jobs will be run in parrallel 
-name: without Matrix config
+# ################################################## 14- without Matrix config ##################################################
+# # with matrix you will repeat the code , we have two jobs will be run in parrallel 
+# name: without Matrix config
+
+# on: push
+# jobs:
+#   deploy_on_ubuntu:
+#     runs-on: ubuntu-latest
+#     steps:
+#     - name: Echo docker detatils 
+#       run: docker info
+
+#     - name: Run images
+#       run: docker run hello-world
+
+#   deploy_on_windows:
+#     runs-on: windows-latest
+#     steps:
+#     - name: Echo docker detatils 
+#       run: docker info
+
+#     - name: Run images
+#       run: docker run hello-world
+
+
+################################################## 15- with Matrix config ##################################################
+# Error: alpine not wrking on windows
+name: Matrix config
 
 on: push
 jobs:
-  deploy_on_ubuntu:
-    runs-on: ubuntu-latest
+  deploy:
+    strategy:
+      matrix:
+        os: [ubuntu-latest,ubuntu-20.04, windows-latest]
+        images: [hello-world, alpine]
+    runs-on: ${{ matrix.os }}
     steps:
     - name: Echo docker detatils 
       run: docker info
 
-    - name: Run images
-      run: docker run hello-world
-
-  deploy_on_windows:
-    runs-on: windows-latest
-    steps:
-    - name: Echo docker detatils 
-      run: docker info
-
-    - name: Run images
-      run: docker run hello-world
+    - name: Run images on ${{ matrix.os }}
+      run: docker run ${{ matrix.images }}
 
