@@ -360,9 +360,47 @@
 #     - name: docker run
 #       run: echo docker run -d -p 8080:80 $CONTAINER_REGISTERY/${{ vars.DOCKER_USERNAME }}/$IMAGE_NAME:latest
 
-################################################## 12- Job concurrency  ##################################################
+# ################################################## 12- Job concurrency  ##################################################
 
-name: Job concurrency
+# name: Job concurrency
+
+# on: push
+
+# env:
+#     CONTAINER_REGISTERY: docker.io
+#     IMAGE_NAME: github-actions
+
+# jobs:
+#   docker:
+#     runs-on: ubuntu-latest
+#     steps:
+#     - name: docker build 
+#       run: echo docker build -t ${{ env.CONTAINER_REGISTERY }}/${{ vars.DOCKER_USERNAME }}/$IMAGE_NAME:latest
+
+#     - name: docker login
+#       # env:
+#       #   DOCKER_PASSWORD: 
+#       run: echo docker login --username=$${{ vars.DOCKER_USERNAME }} --pasword=${{ secrets.DOCKER_PASSWORD}}
+
+#     - name: docker publish
+#       run: echo docker push $CONTAINER_REGISTERY/${{ vars.DOCKER_USERNAME }}/$IMAGE_NAME:latest
+
+#   deploy:
+#     needs: docker
+#     concurrency:
+#       group: production-deployment
+#       cancel-in-progress: true  ## dah el default , momken a5leeha false 
+#     runs-on: ubuntu-latest
+#     steps:
+
+#     - name: docker run
+#       run: | 
+#         echo docker run -d -p 8080:80 $CONTAINER_REGISTERY/${{ vars.DOCKER_USERNAME }}/$IMAGE_NAME:latest
+#         sleep 600
+
+################################################## 13- Job concurrency false and timeout-minutes 1min ##################################################
+
+name: Job concurrency and timeout
 
 on: push
 
@@ -389,11 +427,12 @@ jobs:
     needs: docker
     concurrency:
       group: production-deployment
-      cancel-in-progress: true  ## dah el default , momken a5leeha false 
+      cancel-in-progress: false  ## dah el default , momken a5leeha false 
     runs-on: ubuntu-latest
     steps:
 
     - name: docker run
+      timeout-minutes: 1
       run: | 
         echo docker run -d -p 8080:80 $CONTAINER_REGISTERY/${{ vars.DOCKER_USERNAME }}/$IMAGE_NAME:latest
-        sleep 600
+        sleep 6000
