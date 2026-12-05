@@ -329,9 +329,9 @@
 
 name: workflow_dispatch
 
-#  on: push
-on: 
-  workflow_dispatch
+ on: push
+# on: 
+#   workflow_dispatch
 
 env:
     CONTAINER_REGISTERY: docker.io
