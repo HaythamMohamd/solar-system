@@ -1,18 +1,18 @@
 ################################################# 01 my first workflow ##################################################
 
-name my first workflow
+name: my first workflow
 
-on push
+on: push
 
-jobs
-  first_job
+jobs:
+  first_job:
     runs-on ubuntu-latest
-    steps
-    - name welcome message
-      run echo my first github actions job
+    steps:
+    - name: welcome message
+      run: echo my first github actions job
 
-    - name list files
-      run ls
+    - name: list files
+      run: ls
 
-    - name read the file
-      run cat README.md
+    - name: read the file
+      run: cat README.md
