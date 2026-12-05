@@ -86,11 +86,14 @@ jobs:
     - name: install cosway app
       run: sudo apt-get install cowsay  -y
 
-    - name: generate ASCII artwork 
-      run: echo "5ali balak el dragon is here" >> dragon.txt
-    
+    - name: execute cawsay command
+      run: cowsay -f dragon "5ali balak el dragon is here" >> dragon.txt
+        
     - name: test files exists
-      run: cowsay -f dargon "Run for cover, I am a dragon ... RARW" >> dragon.txt
-    
+      run: cat dragon.txt | grep -i dragon
+  
     - name: List Repo files
       run: ls -ltra
+    
+    - name: Read file
+      run: cat dragon.txt 
