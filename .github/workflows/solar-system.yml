@@ -69,8 +69,36 @@
 #       run: cowsay -f dargon "Run for cover, I am a dragon ... RARW" >> dragon.txt
 
 
-################################################## 04 Workflow to Generate ASCII Artwork ##################################################
-# solution => install cosway
+# ################################################## 04 Workflow to Generate ASCII Artwork ##################################################
+# # solution => install cosway
+
+# name: my first workflow
+
+# on: push
+
+# jobs:
+#   first_job:
+#     runs-on: ubuntu-latest
+#     steps:
+#     - name: Checkout Repo
+#       uses: actions/checkout@v4
+
+#     - name: install cosway app
+#       run: sudo apt-get install cowsay  -y
+
+#     - name: execute cawsay command
+#       run: cowsay -f dragon "5ali balak el dragon is here" >> dragon.txt
+        
+#     - name: test files exists
+#       run: cat dragon.txt | grep -i dragon
+  
+#     - name: List Repo files
+#       run: ls -ltra
+    
+#     - name: Read file
+#       run: cat dragon.txt 
+
+################################################## 05 Executing Shell Scripts in Workflow ##################################################
 
 name: my first workflow
 
@@ -82,18 +110,11 @@ jobs:
     steps:
     - name: Checkout Repo
       uses: actions/checkout@v4
-
-    - name: install cosway app
-      run: sudo apt-get install cowsay  -y
-
-    - name: execute cawsay command
-      run: cowsay -f dragon "5ali balak el dragon is here" >> dragon.txt
-        
-    - name: test files exists
-      run: cat dragon.txt | grep -i dragon
-  
+    
     - name: List Repo files
       run: ls -ltra
-    
-    - name: Read file
-      run: cat dragon.txt 
+
+    - name: Executing shell script
+      run: |
+        chmod +x cowsay.sh
+        ./cowsay.sh
