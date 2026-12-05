@@ -87,7 +87,7 @@ jobs:
       run: sudo apt-get install cowsay  -y
 
     - name: generate ASCII artwork 
-      run: echo "5ali balak el dragon is here" >> dragon.txt
+      run: cowsay -f "5ali balak el dragon is here" >> dragon.txt
     
     - name: test files exists
       run: cat dragon.txt | grep -i dragon
