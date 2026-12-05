@@ -260,35 +260,67 @@
 ################################################## 09 variables and secres ##################################################
 # create DOCKER_USERNAME and DOCKER_PASSWORD on github gui 
 
-name: Exploring variables and secrets
+# name: Exploring variables and secrets
 
-on: push
+# on: push
 
-# this is workflow variables
+# # this is workflow variables
+# env:
+#     CONTAINER_REGISTERY: docker.io
+#     IMAGE_NAME: github-actions-image
+
+# jobs:
+#   docker:
+#     runs-on: ubuntu-latest
+#     steps:
+#     - name: docker build 
+#       run: echo docker build -t ${{ env.CONTAINER_REGISTERY }}/${{ vars.DOCKER_USERNAME }}/$IMAGE_NAME:latest  # DOCKER_USERNAME is created at repo
+
+#     - name: docker login
+#       # env:
+#       #   DOCKER_PASSWORD: 
+#       run: echo docker login --username=$${{ vars.DOCKER_USERNAME }} --pasword=${{ secrets.DOCKER_PASSWORD}} # DOCKER_PASSWORD is created at repo
+
+#     - name: docker publish
+#       run: echo docker push $CONTAINER_REGISTERY/${{ vars.DOCKER_USERNAME }}/$IMAGE_NAME:latest
+
+#   deploy:
+#     needs: docker
+#     runs-on: ubuntu-latest
+#     steps:
+
+#     - name: docker run
+#       run: echo docker run -d -p 8080:80 $CONTAINER_REGISTERY/${{ vars.DOCKER_USERNAME }}/$IMAGE_NAME:latest
+
+
+# ################################################## 10- schedual  ##################################################
+
+name: Using Schedule
+
+on: 
+  schedule:
+    - cron: "*/1 * * * *"  # every 1 minute
+
 env:
-    CONTAINER_REGISTERY: docker.io
-    IMAGE_NAME: github-actions-image
+  CONTAINER_REGISTRY: docker.io
+  IMAGE_NAME: github-actions
 
 jobs:
   docker:
     runs-on: ubuntu-latest
     steps:
-    - name: docker build 
-      run: echo docker build -t ${{ env.CONTAINER_REGISTERY }}/${{ vars.DOCKER_USERNAME }}/$IMAGE_NAME:latest  # DOCKER_USERNAME is created at repo
+      - name: Docker build
+        run: echo docker build -t $CONTAINER_REGISTRY/${{ vars.DOCKER_USERNAME }}/$IMAGE_NAME:latest .
 
-    - name: docker login
-      # env:
-      #   DOCKER_PASSWORD: 
-      run: echo docker login --username=$${{ vars.DOCKER_USERNAME }} --pasword=${{ secrets.DOCKER_PASSWORD}} # DOCKER_PASSWORD is created at repo
+      - name: Docker login
+        run: echo docker login --username ${{ vars.DOCKER_USERNAME }} --password ${{ secrets.DOCKER_PASSWORD }}
 
-    - name: docker publish
-      run: echo docker push $CONTAINER_REGISTERY/${{ vars.DOCKER_USERNAME }}/$IMAGE_NAME:latest
+      - name: Docker publish
+        run: echo docker push $CONTAINER_REGISTRY/${{ vars.DOCKER_USERNAME }}/$IMAGE_NAME:latest
 
   deploy:
     needs: docker
     runs-on: ubuntu-latest
     steps:
-
-    - name: docker run
-      run: echo docker run -d -p 8080:80 $CONTAINER_REGISTERY/${{ vars.DOCKER_USERNAME }}/$IMAGE_NAME:latest
-
+      - name: Docker run
+        run: echo docker run -d -p 8080:80 $CONTAINER_REGISTRY/${{ vars.DOCKER_USERNAME }}/$IMAGE_NAME:latest
