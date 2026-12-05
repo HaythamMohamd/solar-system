@@ -1,4 +1,8 @@
-################################################# 01 my first workflow ##################################################
+################################################## 01 my first workflow ##################################################
+
+## this will be failed Run cat README.md
+cat: README.md: No such file or directory
+Error: Process completed with exit code 1.
 
 name: my first workflow
 
@@ -6,10 +10,10 @@ on: push
 
 jobs:
   first_job:
-    runs-on ubuntu-latest
+    runs-on: ubuntu-latest
     steps:
     - name: welcome message
-      run: echo my first github actions job
+      run: echo "my first github actions job"
 
     - name: list files
       run: ls
