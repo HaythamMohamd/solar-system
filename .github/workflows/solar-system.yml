@@ -11,6 +11,17 @@ env:
   MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
 
 jobs:
+#   1. name: اسم الـ workflow زي ما بيظهر في تاب Actions.
+# 2. on: الأحداث اللي بتشغله. push على main أو feature/*، و workflow_dispatch عشان تشغله بإيدك.
+# 3. env: متغيرات على مستوى الـ workflow كله، متاحة لكل الـ jobs.
+# 4. jobs > unit-testing: الـ job نفسها، و name: اسمها في الواجهة.
+# 5. runs-on: ubuntu-latest: الـ runner، جهاز جديد كل مرة.
+# 6. checkout@v4: ينزّل كود الـ repo على الـ runner.
+# 7. setup-node@v4: يجهز Node 20، و cache: npm بيحفظ حزم npm بين الـ runs.
+# 8. npm ci: تثبيت من package-lock بالظبط، وأسرع من install.
+# 9. npm test: بيشغل mocha، والـ reporter junit بيكتب test-results.xml.
+# 10. upload-artifact@v4: يرفع الملف. if: always() عشان يشتغل حتى لو الاختبار فشل، و if-no-files-found: warn عشان تاخد تحذير مش فشل.
+
   unit-testing:
     name: Unit Testing
     runs-on: ubuntu-latest
@@ -36,4 +47,32 @@ jobs:
         with:
           name: Mocha-Test-Result
           path: test-results.xml
+          if-no-files-found: warn
+          
+  code-coverage:
+    name: Code Coverage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup NodeJS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Generate Coverage
+        continue-on-error: true
+        run: npm run coverage
+
+      - name: Archive Coverage Result
+        uses: actions/upload-artifact@v4
+        with:
+          name: Code-Coverage-Result
+          path: coverage
+          retention-days: 5
           if-no-files-found: warn
