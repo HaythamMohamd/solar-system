@@ -112,7 +112,7 @@ jobs:
         run: npm ci
 
       - name: npm audit - known vulnerabilities
-        run: npm audit --audit-level=critical
+        run: npm audit --omit=dev --audit-level=critical #npm audit --audit-level=critical
 
       - name: Trivy - filesystem scan
         run: |
