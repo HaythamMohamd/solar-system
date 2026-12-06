@@ -77,6 +77,16 @@ jobs:
           retention-days: 5
           if-no-files-found: warn
 
+# ضيف الـ job دي كمان في نفس الملف، برضه من غير needs.
+
+# شرح الخطوات:
+# 1. checkout مع fetch-depth: 0، محتاجينها لما نفحص الـ git history كله بعدين.
+# 2. gitleaks جوه docker: بيدور على secrets في الملفات. exit-code 1 معناها لقى حاجة = فشل. و redact بيخفي القيمة نفسها.
+# 3. setup-node و npm ci: تجهيز شجرة الحزم الحقيقية.
+# 4. npm audit --audit-level=critical: بيفشل على critical بس. لو عايز أشد خليها high.
+# 5. trivy fs: بيفحص الحزم وملفات الـ config.
+
+# ملاحظة: الصور متثبتة على نسخة (v8.18.4 و 0.50.1) مش latest. ده مقصود: النسخة المتثبتة بتخلي النتيجة متكررة، و latest ممكن تتغير وتكسرك من غير ما تغير حاجة.
   security-scan:
     name: Secrets and Dependency Scan
     runs-on: ubuntu-latest
