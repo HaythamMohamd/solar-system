@@ -810,82 +810,84 @@
 
 # # # ================================================= 03 Cache Node Dependencies ===================
 ---
-  name: Cache Node Dependencies
-  on:
-    workflow_dispatch: null
-    push:
-      branches:
-        - main
-        - feature/*
-  env:
-    MONGO_URI: mongodb+srv://supercluster.d83jj.mongodb.net/superData
-    MONGO_USERNAME: superuser
-    MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
-  jobs:
-    unit-testing:
-      name: Unit Testing
-      strategy:
-        matrix:
-          nodejs_version:
-            - 18
-            - 19
-            - 20
-          operating_system:
-            - ubuntu-latest
-            - macos-latest
-          exclude:
-            - nodejs_version: 18
-            - operating_system: macos-latest
-      runs-on: ${{matrix.operating_system}}
-      steps:
-        - name: Checkout Repository
-          uses: actions/checkout@v4
 
-        - name: Setup NodeJS Version - ${{matrix.nodejs_version}}
-          uses: actions/setup-node@v4
-          with:
-            node-version: ${{matrix.nodejs_version}}
+name: Cache Node Dependencies
 
-        - name: Install Dependencies
-          run: npm install
+on:
+  workflow_dispatch:
 
-        - name: Cache NPM dependencies      ### added this
-          uses: action/cache@v3
-          with:
-            path: node_modules
-            key: ${{runner.os}}-node-modules-${{ hashFiles('package.json')}}
+  push:
+    branches:
+      - main
+      - feature/*
 
-        - name: Unit Testing
-          run: npm test
+env:
+  MONGO_URI: ${{ secrets.MONGO_URI }}
+  MONGO_USERNAME: ${{ secrets.MONGO_USERNAME }}
+  MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
 
-        - name: Archive Test Result
-          uses: actions/upload-artifact@v4
-          with:
-            name: Mocha-Test-Result
-            path: test-results.xml
+jobs:
+  unit-testing:
+    name: Unit Testing
 
-    code-coverage:
-              runs-on: ubuntu-latest
-              steps:
-                - uses: actions/checkout@v4
-                - uses: actions/setup-node@v4
-                  with:
-                    node-version: 18
+    strategy:
+      matrix:
+        nodejs_version: [18, 19, 20]
+        operating_system:
+          - ubuntu-latest
+          - macos-latest
 
-                - name: Cache NPM dependencies  ### added this
-                  uses: action/cache@v3
-                  with:
-                    path: node_modules
-                    key: ${{runner.os}}-node-modules-${{ hashFiles('package.json')}}
+        exclude:
+          - nodejs_version: 18
+            operating_system: macos-latest
 
-                - run: npm install
+    runs-on: ${{ matrix.operating_system }}
 
-                - continue-on-error: true
-                  run: npm run coverage
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
 
-                - uses: actions/upload-artifact@v4
-                  with:
-                    name: Code-Coverage-Result
-                    path: coverage
-                    retention-days: 5
-  
+      - name: Setup NodeJS
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.nodejs_version }}
+          cache: npm
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Unit Testing
+        run: npm test
+
+      - name: Archive Test Result
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mocha-Test-Result-${{ matrix.nodejs_version }}-${{ matrix.operating_system }}
+          path: test-results.xml
+
+  code-coverage:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup NodeJS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Code Coverage
+        continue-on-error: true
+        run: npm run coverage
+
+      - name: Archive Coverage Result
+        uses: actions/upload-artifact@v4
+        with:
+          name: Code-Coverage-Result
+          path: coverage
+          retention-days: 5
