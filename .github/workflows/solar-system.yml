@@ -1252,7 +1252,8 @@
 
 # # # ================================================= 08- Login and Push to GHCR  ===================
 
-name:  08- Login and Push to GHCR
+
+name: 08 - Login and Push to GHCR and DockerHub
 
 on:
   workflow_dispatch:
@@ -1262,11 +1263,18 @@ on:
       - main
       - feature/*
 
+permissions:
+  contents: read
+  packages: write
+
 env:
   MONGO_URI: ${{ secrets.MONGO_URI }}
   MONGO_USERNAME: ${{ secrets.MONGO_USERNAME }}
   MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
-  DOCKERHUB_REPO: ${{vars.DOCKERHUB_REPO }}
+
+  DOCKERHUB_REPO: ${{ vars.DOCKERHUB_REPO }}
+  GHCR_IMAGE: ghcr.io/haythammohamed/solar-system
+  IMAGE_TAG: ${{ github.sha }}
 
 jobs:
 
@@ -1332,67 +1340,69 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Repo
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
+      # DockerHub Authentication
       - name: DockerHub Login
         uses: docker/login-action@v3
         with:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_PASSWORD }}
 
+      # GitHub Container Registry Authentication
       - name: GHCR Login
-        uses: docker/login-action@v2.2.0
+        uses: docker/login-action@v3
         with:
           registry: ghcr.io
-            #username: ${{ github.repository_owner }}
-            username: haythammohamed
-            password: ${{ secrets.GITHUB_TOKEN }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Docker Build for Testing
+      # Build image once and load it locally
+      - name: Docker Build
         uses: docker/build-push-action@v6
         with:
           context: .
           push: false
-          # tags: ${{ vars.DOCKERHUB_REPO }}/solar-system:${{ github.sha }}
-          tags: haytham1992/solar-system:${{ github.sha }}
+          load: true
+          tags: |
+            ${{ env.DOCKERHUB_REPO }}:${{ env.IMAGE_TAG }}
+            ${{ env.GHCR_IMAGE }}:${{ env.IMAGE_TAG }}
 
-      - name: Docker image testing
+      # Test the locally built image
+      - name: Docker Image Testing
         run: |
-          # Check Docker images
           docker images
 
-          # Run the Docker container with environment variables
           docker run --name solar-system-app -d \
             -p 3000:3000 \
-            -e MONGO_URI=$MONGO_URI \
-            -e MONGO_USERNAME=$MONGO_USERNAME \
-            -e MONGO_PASSWORD=$MONGO_PASSWORD \
-            haytham1992/solar-system:${{ github.sha }}
+            -e MONGO_URI="$MONGO_URI" \
+            -e MONGO_USERNAME="$MONGO_USERNAME" \
+            -e MONGO_PASSWORD="$MONGO_PASSWORD" \
+            "$DOCKERHUB_REPO:$IMAGE_TAG"
 
-          # Sleep to give the container time to start
-          sleep 5
+          echo "Waiting for application to become healthy..."
 
-          # Inspect IP and test connectivity
-          export IP=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' solar-system-app)
-          echo "Container IP: $IP"
-          echo "Testing Image URL using wget"
-          wget -q -O - http://127.0.0.1:3000/live | grep live
+          for i in {1..10}; do
+            if curl -fsS http://127.0.0.1:3000/live | grep -q live; then
+              echo "Application is healthy!"
+              exit 0
+            fi
 
-      - name: Docker Build for Testing
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: true
-          # tags: ${{ vars.DOCKERHUB_REPO }}/solar-system:${{ github.sha }}
-          tags: haytham1992/solar-system:${{ github.sha }}
+            echo "Waiting for application... attempt $i"
+            sleep 3
+          done
 
-      - name: Container Registry Push
-        uses: docker/build-push-action@v4
-        with:
-          context: .
-            push: true
-            tags: |
-              ${{ vars.DOCKERHUB_ACCOUNT }}/solar-system:${{ github.sha }}
-              ghcr.io/haythammohamd/solar-system:${{ github.sha }}
+          echo "Application failed to start"
+          docker logs solar-system-app
+          exit 1
 
+      # Push image to DockerHub
+      - name: Push to DockerHub
+        run: |
+          docker push "$DOCKERHUB_REPO:$IMAGE_TAG"
+
+      # Push image to GHCR
+      - name: Push to GHCR
+        run: |
+          docker push "$GHCR_IMAGE:$IMAGE_TAG"
