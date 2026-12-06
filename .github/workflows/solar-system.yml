@@ -232,8 +232,14 @@ jobs:
     name: Deploy to dev
     needs: docker
     runs-on: ubuntu-latest
+
+    env:
+      NAMESPACE: dev
+      INGRESS_IP: ${{ vars.INGRESS_IP }}
+
     permissions:
       contents: read
+
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -249,14 +255,27 @@ jobs:
           method: kubeconfig
           kubeconfig: ${{ secrets.KUBECONFIG }}
 
-      - name: Fetch k8s cluster details
+      - name: Create the namespace if missing
         run: |
-          kubectl version
-          kubectl get nodes
+          kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
 
-      # optional: only if you already have manifests in k8s/
-      - name: Deploy the new image
+      - name: Render the manifests
         run: |
-          kubectl -n dev set image deployment/solar-system \
+          mkdir -p rendered
+          for f in kubernetes/development/*.yaml; do
+            sed -e "s/{_NAMESPACE}_/${NAMESPACE}/g" \
+                -e "s/{_INGRESS_IP}_/${INGRESS_IP}/g" \
+                "$f" > "rendered/$(basename "$f")"
+          done
+
+      - name: Apply
+        run: kubectl apply -f rendered/
+
+      - name: Deploy the image that passed the gates
+        run: |
+          kubectl -n "$NAMESPACE" set image deployment/solar-system \
             solar-system=${{ vars.DOCKERHUB_REPO }}/solar-system:${{ github.sha }}
-          kubectl -n dev rollout status deployment/solar-system --timeout=120s
+          kubectl -n "$NAMESPACE" rollout status deployment/solar-system --timeout=180s
+
+      - name: Print the app URL
+        run: echo "APP_URL=http://solar-system-${NAMESPACE}.${INGRESS_IP}.nip.io"
