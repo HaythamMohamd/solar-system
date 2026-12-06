@@ -1595,6 +1595,36 @@
 
 
 ################################################################ DevSecOps workflow 
+أول 4 jobs بيجروا بالتوازي عشان توفير وقت:
+
+1. unit-testing: npm ci ثم npm test. لو الاختبار فشل، مفيش حاجة بعده بتشتغل.
+2. code-coverage: نفس التجهيز، بس بيطلع تقرير التغطية كـ artifact. continue-on-error: true عشان التغطية القليلة ماتوقفش الـ pipeline، بس التقرير بيتحفظ.
+3. security-scan: تلات فحوصات في job واحدة:
+   - gitleaks: secrets مكتوبة في الكود.
+   - npm audit: الحزم مقابل قاعدة vulnerabilities معروفة.
+   - trivy fs: أوسع، بيفحص الحزم وملفات الـ config.
+4. sast: semgrep بيقرا الكود نفسه ويدور على patterns خطرة زي SQL injection و exec و secrets hardcoded.
+
+والفرق اللي هيتسأل عليه:
+- SCA بيفحص الحزم اللي إنت مستخدمها، مش كودك.
+- SAST بيفحص كودك إنت من غير ما تشغله.
+- secrets scan بيدور على credentials مسربة.
+- DAST بيفحص الـ app وهو شغال، من بره.
+5. docker: فيه needs للأربعة اللي فوق، يعني لو أي security job فشل الـ image مش هتتبني أصلاً. جواه بالترتيب:
+   - build مرة واحدة بـ load: true.
+   - تشغيل الـ container واختبار /live بـ curl loop.
+   - trivy image على الـ image نفسها، ويفشل على CRITICAL. ده مختلف عن trivy fs: ده بيفحص OS packages والـ layers جوه الـ image.
+   - push للـ DockerHub و GHCR بعد ما كل حاجة عدّت.
+
+6. dev-deploy: kubeconfig من secret، بعدين set image بالـ tag الجديد، بعدين rollout status يتأكد إن الـ pods طلعت.
+   جملة إنترفيو: الـ deploy بيستخدم نفس الـ tag اللي اتبنى واتفحص، مش tag تاني، فاللي اتفحص هو اللي بيتنشر.
+
+7. dast: ZAP baseline بيضرب الـ app الشغال على dev URL ويدور على headers ناقصة و XSS و misconfig. بيجي بعد الـ deploy لأن الـ app لازم يبقى شغال.
+جملة واحدة تجمع كل حاجة وتقولها في الإنترفيو:
+
+بنحوّل الـ security من مراجعة قبل الـ release لـ gates جوه الـ pipeline، وكل gate بيفشل الـ build، فالمشكلة بتظهر عند الـ commit مش عند العميل.
+
+عايز نبدأ نطبقها job by job على الـ repo بتاعك، ولا تحب نعمل mock على الجزء ده الأول؟
 name: Solar System - DevSecOps Pipeline
 
 on:
