@@ -576,54 +576,88 @@
 #     - name: docker run
 #       run: echo docker run -d -p 8080:80 $CONTAINER_REGISTERY/${{ vars.DOCKER_USERNAME }}/$IMAGE_NAME:latest
 
-################################################## 19- Workflow Event Filters and Activity Types  ##################################################
+# ################################################## 19- Workflow Event Filters and Activity Types  ##################################################
 
-name: Workflow Event Filters and Activity Types 
+# name: Workflow Event Filters and Activity Types 
 
-on: 
-  push:
-    branches:
-      - '!main'
-      - 'feature/*'
+# on: 
+#   push:
+#     branches:
+#       - '!main'
+#       - 'feature/*'
     
-    # branches-ignore:
-    #   - '!feature/*'
-    #   - test/**
+#     # branches-ignore:
+#     #   - '!feature/*'
+#     #   - test/**
 
-  pull_request:
-    types:
-      - opened
-      - closed
-    path_ignore:
-      - README.md
+#   pull_request:
+#     types:
+#       - opened
+#       - closed
+#     path_ignore:
+#       - README.md
     
-    branches:
-      - main
+#     branches:
+#       - main
 
-env:
-    CONTAINER_REGISTERY: docker.io
-    IMAGE_NAME: github-actions
+# env:
+#     CONTAINER_REGISTERY: docker.io
+#     IMAGE_NAME: github-actions
 
-jobs:
-  docker:
-    runs-on: ubuntu-latest
-    steps:
-    - name: docker build 
-      run: echo docker build -t ${{ env.CONTAINER_REGISTERY }}/${{ vars.DOCKER_USERNAME }}/$IMAGE_NAME:latest
+# jobs:
+#   docker:
+#     runs-on: ubuntu-latest
+#     steps:
+#     - name: docker build 
+#       run: echo docker build -t ${{ env.CONTAINER_REGISTERY }}/${{ vars.DOCKER_USERNAME }}/$IMAGE_NAME:latest
 
-    - name: docker login
-      # env:
-      #   DOCKER_PASSWORD: 
-      run: echo docker login --username=$${{ vars.DOCKER_USERNAME }} --pasword=${{ secrets.DOCKER_PASSWORD}}
+#     - name: docker login
+#       # env:
+#       #   DOCKER_PASSWORD: 
+#       run: echo docker login --username=$${{ vars.DOCKER_USERNAME }} --pasword=${{ secrets.DOCKER_PASSWORD}}
 
-    - name: docker publish
-      run: echo docker push $CONTAINER_REGISTERY/${{ vars.DOCKER_USERNAME }}/$IMAGE_NAME:latest
+#     - name: docker publish
+#       run: echo docker push $CONTAINER_REGISTERY/${{ vars.DOCKER_USERNAME }}/$IMAGE_NAME:latest
 
-  deploy:
-    #if: github.ref == 'refs/heads/main'
-    needs: docker
-    runs-on: ubuntu-latest
-    steps:
+#   deploy:
+#     #if: github.ref == 'refs/heads/main'
+#     needs: docker
+#     runs-on: ubuntu-latest
+#     steps:
 
-    - name: docker run
-      run: echo docker run -d -p 8080:80 $CONTAINER_REGISTERY/${{ vars.DOCKER_USERNAME }}/$IMAGE_NAME:latest
+#     - name: docker run
+#       run: echo docker run -d -p 8080:80 $CONTAINER_REGISTERY/${{ vars.DOCKER_USERNAME }}/$IMAGE_NAME:latest
+
+
+#================================================= 01 checkout setupnodejs_version Install_Dependencies ===================
+  name: Solar System Workflow
+  on:
+    workflow_dispatch: null
+    push:
+      branches:
+        - main
+        - feature/*
+  env:
+    MONGO_URI: mongodb+srv://supercluster.d83jj.mongodb.net/superData
+    MONGO_USERNAME: superuser
+    MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
+  jobs:
+    unit-testing:
+      name: Unit Testing
+      runs-on: ubuntu-latest
+      steps:
+        - name: Checkout Repository
+          uses: actions/checkout@v4
+        - name: Setup NodeJS Version
+          uses: actions/setup-node@v3
+          with:
+            node-version: 20
+        - name: Install Dependencies
+          run: npm install
+        - name: Unit Testing
+          run: npm test
+        - name: Archive Test Result
+          uses: actions/upload-artifact@v3
+          with:
+            name: Mocha-Test-Result
+            path: test-results.xml
