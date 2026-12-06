@@ -963,6 +963,7 @@ jobs:
           retention-days: 5
           if-no-files-found: warn
 
+
   docker:
     name: Containerization
 
@@ -982,10 +983,9 @@ jobs:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_PASSWORD }}
 
-      - name: Docker build for testing
-        uses: docker/build-push-action@v2.2.0
+      - name: Docker Build for Testing
+        uses: docker/build-push-action@v6
         with:
           context: .
-            push: false
-            tag: ${{ vars.DOCKERHUB_USERNAME }}/solar-system:${{ github.sha}}
-
+          push: false
+          tags: ${{ vars.DOCKERHUB_USERNAME }}/solar-system:${{ github.sha }}
