@@ -1253,7 +1253,167 @@
 # # # ================================================= 08- Login and Push to GHCR  ===================
 
 
-name: 08 - Login and Push to GHCR and DockerHub
+# name: 08 - Login and Push to GHCR and DockerHub
+
+# on:
+#   workflow_dispatch:
+
+#   push:
+#     branches:
+#       - main
+#       - feature/*
+
+# permissions:
+#   contents: read
+#   packages: write
+
+# env:
+#   MONGO_URI: ${{ secrets.MONGO_URI }}
+#   MONGO_USERNAME: ${{ secrets.MONGO_USERNAME }}
+#   MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
+
+#   DOCKERHUB_REPO: ${{ vars.DOCKERHUB_REPO }}
+#   GHCR_IMAGE: ghcr.io/haythammohamed/solar-system
+#   IMAGE_TAG: ${{ github.sha }}
+
+# jobs:
+
+#   unit-testing:
+#     name: Unit Testing
+#     runs-on: ubuntu-latest
+
+#     steps:
+#       - name: Checkout Repository
+#         uses: actions/checkout@v4
+
+#       - name: Setup NodeJS
+#         uses: actions/setup-node@v4
+#         with:
+#           node-version: 20
+
+#       - name: Install Dependencies
+#         run: npm ci
+
+#       - name: Unit Testing
+#         run: npm test
+
+#       - name: Archive Test Result
+#         if: always()
+#         uses: actions/upload-artifact@v4
+#         with:
+#           name: Mocha-Test-Result
+#           path: test-results.xml
+#           if-no-files-found: warn
+
+#   code-coverage:
+#     name: Code Coverage
+#     runs-on: ubuntu-latest
+
+#     steps:
+#       - uses: actions/checkout@v4
+
+#       - uses: actions/setup-node@v4
+#         with:
+#           node-version: 20
+
+#       - run: npm ci
+
+#       - name: Generate Coverage
+#         continue-on-error: true
+#         run: npm run coverage
+
+#       - name: Archive Coverage Result
+#         uses: actions/upload-artifact@v4
+#         with:
+#           name: Code-Coverage-Result
+#           path: coverage
+#           retention-days: 5
+#           if-no-files-found: warn
+
+#   docker:
+#     name: Containerization
+
+#     needs:
+#       - unit-testing
+#       - code-coverage
+
+#     runs-on: ubuntu-latest
+
+#     steps:
+#       - name: Checkout Repository
+#         uses: actions/checkout@v4
+
+#       # DockerHub Authentication
+#       - name: DockerHub Login
+#         uses: docker/login-action@v3
+#         with:
+#           username: ${{ vars.DOCKERHUB_USERNAME }}
+#           password: ${{ secrets.DOCKERHUB_PASSWORD }}
+
+#       # GitHub Container Registry Authentication
+#       - name: GHCR Login
+#         uses: docker/login-action@v3
+#         with:
+#           registry: ghcr.io
+#           # username: ${{ github.actor }}
+#           username: haythammohamed
+#           password: ${{ secrets.GITHUB_TOKEN }}
+
+#       # Build image once and load it locally
+#       - name: Docker Build
+#         uses: docker/build-push-action@v6
+#         with:
+#           context: .
+#           push: false
+#           load: true
+#           tags: |
+#             haytham1992/solar-system:${{ github.sha }}
+#             ghcr.io/haythammohamd/solar-system:${{ github.sha }}
+
+#       # Test the locally built image
+#       - name: Docker Image Testing
+#         run: |
+#           IMAGE="haytham1992/solar-system:${{ github.sha }}"
+#           docker images
+
+#           docker run --name solar-system-app -d \
+#             -p 3000:3000 \
+#             -e MONGO_URI="$MONGO_URI" \
+#             -e MONGO_USERNAME="$MONGO_USERNAME" \
+#             -e MONGO_PASSWORD="$MONGO_PASSWORD" \
+#             "$IMAGE"
+
+#           echo "Waiting for application to become healthy..."
+
+#           for i in {1..10}; do
+#             if curl -fsS http://127.0.0.1:3000/live | grep -q live; then
+#               echo "Application is healthy!"
+#               exit 0
+#             fi
+
+#             echo "Waiting for application... attempt $i"
+#             sleep 3
+#           done
+
+#           echo "Application failed to start"
+#           docker logs solar-system-app
+#           exit 1
+
+#       # Push image to DockerHub
+#       - name: Push to DockerHub
+#         run: |
+#           docker push haytham1992/solar-system:${{ github.sha }}
+
+#       # Push image to GHCR
+#       - name: Push to GHCR
+#         run: |
+#           docker push ghcr.io/haythammohamd/solar-system:${{ github.sha }}
+
+
+# # # ================================================= 09- install kubectl and get nodes  ===================
+
+
+name: 09- install kubectl and get nodes
 
 on:
   workflow_dispatch:
@@ -1408,3 +1568,28 @@ jobs:
       - name: Push to GHCR
         run: |
           docker push ghcr.io/haythammohamd/solar-system:${{ github.sha }}
+  
+  dev-deploy:
+    needs: docker
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: install kubectl cli
+        uses: azure/setup-kubectl@v3
+        with:
+          version: "v1.26.0"
+
+      - name: Set kubeconfig file
+        uses: azure/k8s-set-context@v3
+        with:
+          method: kubeconfig
+          kubeconfig: ${{ secrets.kubeconfig }}
+          
+      - name: Fetch k8s cluster details
+        run: |
+          kubectl version --short
+          echo -------------------------------
+          kubectl get nodes
+
