@@ -988,5 +988,5 @@ jobs:
         with:
           context: .
           push: false
-          tags: ${{ vras.DOCKERHUB_REPO }}/solar-system:${{ github.sha }}
+          tags: ${{ vars.DOCKERHUB_REPO }}/solar-system:${{ github.sha }}
           # tags: haytham1992/solar-system:${{ github.sha }}
