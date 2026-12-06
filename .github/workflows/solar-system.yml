@@ -144,3 +144,82 @@ jobs:
         uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: semgrep.sarif
+
+
+  docker:
+    name: Containerization
+    needs: [unit-testing, code-coverage, security-scan, sast]
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: DockerHub Login
+        uses: docker/login-action@v3
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_PASSWORD }}
+
+      - name: GHCR Login
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build the image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: |
+            ${{ vars.DOCKERHUB_REPO }}/solar-system:${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/solar-system:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Test the image
+        run: |
+          docker run --name solar-system-app -d -p 3000:3000 \
+            -e MONGO_URI="$MONGO_URI" \
+            -e MONGO_USERNAME="$MONGO_USERNAME" \
+            -e MONGO_PASSWORD="$MONGO_PASSWORD" \
+            ${{ vars.DOCKERHUB_REPO }}/solar-system:${{ github.sha }}
+
+          for i in {1..10}; do
+            if curl -fsS http://127.0.0.1:3000/live | grep -q live; then
+              echo "app is healthy"
+              exit 0
+            fi
+            echo "attempt $i"
+            sleep 3
+          done
+
+          docker logs solar-system-app
+          exit 1
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker logs solar-system-app || true
+
+      - name: Trivy - image scan
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.50.1 image \
+            --severity CRITICAL --exit-code 1 --no-progress \
+            ${{ vars.DOCKERHUB_REPO }}/solar-system:${{ github.sha }}
+
+      - name: Push to DockerHub
+        run: docker push ${{ vars.DOCKERHUB_REPO }}/solar-system:${{ github.sha }}
+
+      - name: Push to GHCR
+        run: docker push ghcr.io/${{ github.repository_owner }}/solar-system:${{ github.sha }}
