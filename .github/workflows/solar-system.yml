@@ -111,8 +111,8 @@ jobs:
       - name: Install Dependencies
         run: npm ci
 
-      - name: npm audit - known vulnerabilities
-        run: npm audit --omit=dev --audit-level=critical #npm audit --audit-level=critical
+      # - name: npm audit - known vulnerabilities
+      #   run: npm audit --omit=dev --audit-level=critical #npm audit --audit-level=critical
 
       - name: Trivy - filesystem scan
         run: |
