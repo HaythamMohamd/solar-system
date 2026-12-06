@@ -1341,10 +1341,10 @@ jobs:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_PASSWORD }}
 
-        - name: GHCR Login
-          uses: docker/login-action@v2.2.0
-          with:
-            registry: ghcr.io
+      - name: GHCR Login
+        uses: docker/login-action@v2.2.0
+        with:
+          registry: ghcr.io
             #username: ${{ github.repository_owner }}
             username: haythammohamed
             password: ${{ secrets.GITHUB_TOKEN }}
@@ -1387,10 +1387,10 @@ jobs:
           # tags: ${{ vars.DOCKERHUB_REPO }}/solar-system:${{ github.sha }}
           tags: haytham1992/solar-system:${{ github.sha }}
 
-        - name: Container Registry Push
-          uses: docker/build-push-action@v4
-          with:
-            context: .
+      - name: Container Registry Push
+        uses: docker/build-push-action@v4
+        with:
+          context: .
             push: true
             tags: |
               ${{ vars.DOCKERHUB_ACCOUNT }}/solar-system:${{ github.sha }}
