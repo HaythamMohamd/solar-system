@@ -223,3 +223,40 @@ jobs:
 
       - name: Push to GHCR
         run: docker push ghcr.io/${{ github.repository_owner }}/solar-system:${{ github.sha }}
+
+
+  # ============================================================
+  # STAGE 6 - DEPLOY
+  # ============================================================
+  dev-deploy:
+    name: Deploy to dev
+    needs: docker
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: install kubectl cli
+        uses: azure/setup-kubectl@v3
+        with:
+          version: "v1.31.0"
+
+      - name: Set kubeconfig file
+        uses: azure/k8s-set-context@v3
+        with:
+          method: kubeconfig
+          kubeconfig: ${{ secrets.KUBECONFIG }}
+
+      - name: Fetch k8s cluster details
+        run: |
+          kubectl version
+          kubectl get nodes
+
+      # optional: only if you already have manifests in k8s/
+      - name: Deploy the new image
+        run: |
+          kubectl -n dev set image deployment/solar-system \
+            solar-system=${{ vars.DOCKERHUB_REPO }}/solar-system:${{ github.sha }}
+          kubectl -n dev rollout status deployment/solar-system --timeout=120s
