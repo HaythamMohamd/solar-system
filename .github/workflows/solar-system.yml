@@ -1373,6 +1373,7 @@ jobs:
       # Test the locally built image
       - name: Docker Image Testing
         run: |
+          IMAGE="haytham1992/solar-system:${{ github.sha }}"
           docker images
 
           docker run --name solar-system-app -d \
@@ -1380,7 +1381,7 @@ jobs:
             -e MONGO_URI="$MONGO_URI" \
             -e MONGO_USERNAME="$MONGO_USERNAME" \
             -e MONGO_PASSWORD="$MONGO_PASSWORD" \
-            "$DOCKERHUB_REPO:$IMAGE_TAG"
+            "$IMAGE"
 
           echo "Waiting for application to become healthy..."
 
