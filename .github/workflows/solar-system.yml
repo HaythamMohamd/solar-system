@@ -850,7 +850,7 @@
           run: npm install
 
         - name: Cache NPM dependencies      ### added this
-          uses: action/cache@v4
+          uses: action/cache@v3
           with:
             path: node_modules
             key: ${{runner.os}}-node-modules-${{ hashFiles('package.json')}}
@@ -873,7 +873,7 @@
                     node-version: 18
 
                 - name: Cache NPM dependencies  ### added this
-                  uses: action/cache@v4
+                  uses: action/cache@v3
                   with:
                     path: node_modules
                     key: ${{runner.os}}-node-modules-${{ hashFiles('package.json')}}
@@ -882,7 +882,7 @@
 
                 - continue-on-error: true
                   run: npm run coverage
-                  
+
                 - uses: actions/upload-artifact@v4
                   with:
                     name: Code-Coverage-Result
