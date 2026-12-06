@@ -279,3 +279,18 @@ jobs:
 
       - name: Print the app URL
         run: echo "APP_URL=http://solar-system-${NAMESPACE}.${INGRESS_IP}.nip.io"
+
+  dast:
+    name: Dynamic Analysis (DAST)
+    needs: dev-deploy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: ZAP Baseline Scan
+        uses: zaproxy/action-baseline@v0.12.0
+        with:
+          target: ${{ vars.DEV_APP_URL }}
+          allow_issue_writing: false
